@@ -1,5 +1,8 @@
 # Round 1 results (Alpine, 2026-11-27)
 
+> Follow-up runs (D1×P3 seeds, D2–D5 × P3, a second D3×P1 seed) are in
+> `docs/results-round2.md`.
+
 All eleven first-round runs: D1–D5 × P1 (D1 with model seeds 5942–5944) and D1 × P2–P5. Every run:
 40 epochs, 640 × 640, batch 64, AMP, on an A100 PCIe 40 GB (0.78–0.81 s/step; P2 1.04 s/step),
 evaluated on all of val2017 (5,000 images, 25,000 captions) after every epoch.

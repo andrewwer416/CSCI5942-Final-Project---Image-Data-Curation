@@ -1,6 +1,6 @@
 # Project Status
 
-**Last Updated**: 2026-11-27
+**Last Updated**: 2026-11-28
 
 ## Current focus
 
@@ -8,8 +8,9 @@ Every selection (D1–D5) and preprocessing arm (P1–P5) is implemented and app
 (`docs/study-methods.md`). On Alpine, COCO is downloaded and validated, batch 64 fits
 both P1 and P2, and all eleven first-round runs finished at 0.8 s/step without errors; results
 are in `docs/results-round1.md`. P5 (CLIP features) and P3 (random resized crop) are the only
-arms clearly above the baseline. Seven exploratory follow-up runs centered on P3 (runs 12–18) are
-submitted.
+arms clearly above the baseline. The seven exploratory follow-up runs (12–18) also finished
+(`docs/results-round2.md`): P3's gain holds over three seeds (+37%), and the diversity selections
+still trail random selection under P3. Next: write the report.
 
 ## Active work
 
@@ -58,6 +59,7 @@ submitted.
 |---|---:|---:|
 | Initial run definitions | 9 | 9 |
 | Initial runs completed | 9 of 9, plus 2 extra baseline seeds (`docs/results-round1.md`) | 9 |
+| Follow-up runs completed | 7 of 7 (`docs/results-round2.md`) | 7 |
 | Canonical training images | 118,287 | 118,287 |
 | Shared baseline images | 15,000 unique | 15,000 unique |
 | Category-balanced images | 15,000 unique | 15,000 unique |
@@ -102,10 +104,7 @@ None.
 
 ## Next steps
 
-1. When runs 12–18 (jobs 36507114–20) finish, back them up, add them to `results/round1/`
-   (or a `round2/` folder), and rerun `scripts/analyze_runs.py`. Decision rules fixed before the
-   results: P3 holds if all three D1×P3 seeds end above 0.0768; D3's drop holds if its second seed
-   ends below 0.0702; a D×P3 arm differs from D1×P3 only outside the three D1×P3 seeds' range.
+1. Write the report from `docs/results-round1.md` and `docs/results-round2.md`.
 2. Decide how to present P5, which uses pretrained CLIP knowledge that no other arm has. The
    report must label runs 12–18 exploratory and note that 7 follow-ups exceed the proposal's
    estimate of up to 5 (3 of them are extra seeds, 4 are new pairings).
@@ -113,6 +112,15 @@ None.
    verified).
 
 ## Recent completions
+
+### 2026-11-28 (Bill)
+
+- Runs 12–18 finished (jobs 36507114–20, 2.4–2.6 h each, no errors) and are backed up to
+  `/projects/$USER/mega-results/`; metrics are in `results/round2/`.
+- Decision rules (fixed before the results): P3 holds (D1×P3 seeds 0.1054, 0.0994, 0.1013, all
+  above 0.0768; mean +37%). D3's drop holds (second seed 0.0628, below 0.0702). D3, D5 and D4 × P3
+  end below the D1×P3 seed range (0.0957, 0.0928, 0.0879); D2×P3 (0.1055) matches D1×P3.
+- `scripts/analyze_runs.py` takes several `--runs` folders and draws the P3 runs on their own chart.
 
 ### 2026-11-27 (Bill)
 

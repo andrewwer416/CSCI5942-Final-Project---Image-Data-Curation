@@ -254,11 +254,13 @@ def write_csvs(runs: list[dict], out: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--runs", type=Path, default=Path("artifacts/runs"))
+    parser.add_argument("--runs", type=Path, nargs="+", default=[Path("artifacts/runs")],
+                        help="one or more folders that each hold run folders")
     parser.add_argument("--out", type=Path, default=Path("reports/results"))
     args = parser.parse_args(argv)
 
-    loaded = [load_run(d) for d in sorted(args.runs.iterdir()) if (d / "metrics.jsonl").is_file()]
+    loaded = [load_run(d) for root in args.runs for d in sorted(root.iterdir())
+              if (d / "metrics.jsonl").is_file()]
     order = lambda r: (r["p"], r["d"], r["seed"])  # noqa: E731
     runs = sorted((r for r in loaded if r["complete"]), key=order)
     incomplete = sorted((r for r in loaded if not r["complete"]), key=order)
@@ -278,6 +280,15 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "train_loss.svg").write_text(
         svg_curves(runs, "train_loss", "Training loss"), encoding="utf-8"
     )
+    # The P3 family (every selection with random resized crop) against the D1xP1 seeds.
+    p3 = [r for r in runs if r["p"] == "P3" or (r["d"], r["p"]) == BASELINE]
+    if any(r["p"] == "P3" for r in runs):
+        (args.out / "t2i_recall10_p3.svg").write_text(
+            svg_curves(p3, HEADLINE, "Text-to-image Recall@10 on val2017, P3 runs"), encoding="utf-8"
+        )
+        (args.out / "train_loss_p3.svg").write_text(
+            svg_curves(p3, "train_loss", "Training loss, P3 runs"), encoding="utf-8"
+        )
     print(f"{len(runs)} complete runs, {len(incomplete)} incomplete -> {args.out}")
     return 0
 

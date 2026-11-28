@@ -75,6 +75,17 @@ class AnalyzeRunsTest(unittest.TestCase):
         for name in ("results.csv", "curves.csv", "t2i_recall10.svg", "train_loss.svg"):
             self.assertTrue((out / name).stat().st_size > 0, name)
 
+    def test_main_reads_several_run_folders(self) -> None:
+        extra = self.root / "round2"
+        extra.mkdir()
+        _write_run(extra, "random__random_resized_crop__seed5943", [0.1] * 5 + [0.6], 6)
+        out = self.root / "out2"
+        self.assertEqual(
+            analyze_runs.main(["--runs", str(self.runs), str(extra), "--out", str(out)]), 0
+        )
+        self.assertIn("| D1xP3 | 5943 |", (out / "results.md").read_text())
+        self.assertTrue((out / "t2i_recall10_p3.svg").stat().st_size > 0)
+
 
 if __name__ == "__main__":
     unittest.main()
