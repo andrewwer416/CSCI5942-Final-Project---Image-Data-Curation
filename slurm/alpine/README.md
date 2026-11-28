@@ -31,9 +31,14 @@ local disk. Each script asks for 12 hours (QoS `gpu-normal`).
 | `run_16_caption_semantic_diversity__random_resized_crop…` | D4 caption-semantic | P3 | 5942 |
 | `run_17_quality_aware_diversity__random_resized_crop…` | D5 quality-aware | P3 | 5942 |
 | `run_18_visual_diversity__standard_rgb__seed5943` | D3 visual diversity | P1 | 5943 |
+| `run_19_visual_diversity__random_resized_crop__seed5943` | D3 visual diversity | P3 | 5943 |
+| `run_20_caption_semantic_diversity__random_resized_crop__seed5943` | D4 caption-semantic | P3 | 5943 |
+| `run_21_quality_aware_diversity__random_resized_crop__seed5943` | D5 quality-aware | P3 | 5943 |
+| `run_22_caption_semantic_diversity__standard_rgb__seed5943` | D4 caption-semantic | P1 | 5943 |
 
 Runs 12–18 are exploratory follow-ups, chosen after looking at the round-1 val2017 results
-(`docs/results-round1.md`). Their results are in `docs/results-round2.md`.
+(`docs/results-round1.md`). Their results are in `docs/results-round2.md`. Runs 19–22 (round 3)
+are second seeds for the single-seed diversity arms, chosen after looking at the round-2 results.
 
 Run 11 (P5) needs the CLIP caches first (step 4 below). It stops before staging if they are
 missing. A new arm needs one more `run_*.sbatch` file in the same format.
