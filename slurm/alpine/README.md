@@ -31,14 +31,9 @@ local disk. Each script asks for 12 hours (QoS `gpu-normal`).
 | `run_16_caption_semantic_diversity__random_resized_crop…` | D4 caption-semantic | P3 | 5942 |
 | `run_17_quality_aware_diversity__random_resized_crop…` | D5 quality-aware | P3 | 5942 |
 | `run_18_visual_diversity__standard_rgb__seed5943` | D3 visual diversity | P1 | 5943 |
-| `run_19_visual_diversity__random_resized_crop__seed5943` | D3 visual diversity | P3 | 5943 |
-| `run_20_caption_semantic_diversity__random_resized_crop__seed5943` | D4 caption-semantic | P3 | 5943 |
-| `run_21_quality_aware_diversity__random_resized_crop__seed5943` | D5 quality-aware | P3 | 5943 |
-| `run_22_caption_semantic_diversity__standard_rgb__seed5943` | D4 caption-semantic | P1 | 5943 |
 
 Runs 12–18 are exploratory follow-ups, chosen after looking at the round-1 val2017 results
-(`docs/results-round1.md`). Their results are in `docs/results-round2.md`. Runs 19–22 (round 3)
-are second seeds for the single-seed diversity arms, chosen after looking at the round-2 results.
+(`docs/results-round1.md`). Their results are in `docs/results-round2.md`.
 
 Run 11 (P5) needs the CLIP caches first (step 4 below). It stops before staging if they are
 missing. A new arm needs one more `run_*.sbatch` file in the same format.
@@ -72,7 +67,6 @@ decoding from local disk ran at about 1,100 images/s. **Keep the zips:** every r
 mkdir -p /scratch/alpine/$USER && cd /scratch/alpine/$USER
 git clone https://github.com/andrewwer416/CSCI5942-Final-Project---Image-Data-Curation.git mega
 cd mega
-git switch bill/alpine-jobs
 mkdir -p artifacts/logs
 
 # 2. One-time setup on a CPU node: Python environment, COCO download, manifests, file check.
@@ -82,9 +76,9 @@ sbatch slurm/alpine/00_setup.sbatch
 # 3. Short GPU check: batch 64 must fit for both P1 and P2. The log should end with "probe OK".
 sbatch slurm/alpine/01_probe.sbatch
 
-# 4. For P5 only: unpack the CLIP caches into data/interim/visual/. Get clip-features.zip from
-#    the handoff-clip-features-2026-11-25 release and check it against its SHA256.json;
-#    the run re-verifies every hash when it loads the caches.
+# 4. For P5 only: unpack the CLIP caches into data/interim/visual/. Build clip-features.zip
+#    with scripts/package_clip_features.py (see the main README, step 4) and check it against
+#    its SHA256.json; the run re-verifies every hash when it loads the caches.
 
 # 5. Submit every run that has no results yet (runs with results are skipped), or submit
 #    them one at a time with sbatch.

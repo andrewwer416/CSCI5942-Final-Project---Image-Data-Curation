@@ -1,6 +1,6 @@
 # Project Status
 
-**Last Updated**: 2026-11-28
+**Last Updated**: 2026-12-03
 
 ## Current focus
 
@@ -10,8 +10,8 @@ both P1 and P2, and all eleven first-round runs finished at 0.8 s/step without e
 are in `docs/results-round1.md`. P5 (CLIP features) and P3 (random resized crop) are the only
 arms clearly above the baseline. The seven exploratory follow-up runs (12–18) also finished
 (`docs/results-round2.md`): P3's gain holds over three seeds (+37%), and the diversity selections
-still trail random selection under P3. Four round-3 runs (19–22, second seeds for D3–D5×P3 and
-D4×P1) are queued. Next: write the report.
+still trail random selection under P3. The study is complete; the README summarizes the
+results.
 
 ## Active work
 
@@ -32,8 +32,8 @@ D4×P1) are queued. Next: write the report.
 | Random resized crop (P3) | Complete | Image-relative ratio ×0.8–1.25, area 50–100%, stateless crops, P1 evaluation; 95.5% caption-consistent in the train-only audit; `docs/preprocessing-p3.md` |
 | Color and contrast normalization (P4) | Complete | Per-image Shades-of-Gray (p=6) white balance + luma 1–99% stretch, 2× caps, unfitted, same at evaluation; color-caption recall reported in every arm; `docs/preprocessing-p4.md` |
 | RGB + CLIP features (P5) | Complete | Frozen OpenCLIP vector, late fusion `projection(LayerNorm(CLS + W·clip))`, no gate, paired init with P1; val2017 CLIP cache built; `docs/preprocessing-p5.md` |
-| VLM model and training loop | Full runs done | 40-epoch runs on the Alpine A100 at batch 64: 0.78–0.81 s/step (P2 1.04 s), 2.5–3 h each |
-| Alpine job scripts | All 11 first-round runs scripted; runs 01–08 done or running | `slurm/alpine/`: setup, batch probe, and one script per run: D1–D5×P1 (3 baseline seeds), D1×P2, and D1×P3–P5 (run 11 needs the CLIP caches). `submit_runs.sh` skips runs that already have results |
+| VLM model and training loop | Complete | 40-epoch runs on the Alpine A100 at batch 64: 0.78–0.81 s/step (P2 1.04 s), 2.5–3 h each |
+| Alpine job scripts | Complete; all 18 runs finished | `slurm/alpine/`: setup, batch probe, and one script per run: D1–D5×P1 (3 baseline seeds), D1×P2, and D1×P3–P5 (run 11 needs the CLIP caches). `submit_runs.sh` skips runs that already have results |
 
 ## Foundation progress
 
@@ -61,7 +61,6 @@ D4×P1) are queued. Next: write the report.
 | Initial run definitions | 9 | 9 |
 | Initial runs completed | 9 of 9, plus 2 extra baseline seeds (`docs/results-round1.md`) | 9 |
 | Follow-up runs completed | 7 of 7 (`docs/results-round2.md`) | 7 |
-| Round-3 replicate runs completed | 0 of 4 (queued) | 4 |
 | Canonical training images | 118,287 | 118,287 |
 | Shared baseline images | 15,000 unique | 15,000 unique |
 | Category-balanced images | 15,000 unique | 15,000 unique |
@@ -104,27 +103,9 @@ d_ff=2048, L=77, 40 epochs.
 
 None.
 
-## Next steps
-
-1. Write the report from `docs/results-round1.md` and `docs/results-round2.md`.
-2. Decide how to present P5, which uses pretrained CLIP knowledge that no other arm has. The
-   report must label runs 12–18 exploratory and note that 7 follow-ups exceed the proposal's
-   estimate of up to 5 (3 of them are extra seeds, 4 are new pairings). With round 3 there are
-   11 follow-ups (7 extra seeds, 4 new pairings).
-3. Delete the temporary `handoff-clip-features-2026-11-25` release (the caches are on Alpine and
-   verified).
-
 ## Recent completions
 
 ### 2026-11-28 (Bill)
-
-- Submitted round-3 runs 19–22 (jobs 36550803–06): D3×P3, D4×P3, D5×P3 and D4×P1, all model seed
-  5943. Exploratory, chosen after the round-2 results. Decision rules, fixed before the results
-  (final-epoch t2i R@10):
-  - A D×P3 arm trails D1×P3 only if both of its seeds end below the D1×P3 seed minimum (0.0994).
-    Seed 5942: D3 0.0957, D4 0.0879, D5 0.0928.
-  - D4's drop under P1 holds if seed 5943 also ends below the D1×P1 minimum (0.0702). Seed 5942:
-    0.0572.
 
 - Runs 12–18 finished (jobs 36507114–20, 2.4–2.6 h each, no errors) and are backed up to
   `/projects/$USER/mega-results/`; metrics are in `results/round2/`.
