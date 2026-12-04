@@ -1,14 +1,85 @@
 # COCO Data Selection for Image–Text Retrieval
 
-Code and data pipeline for the CSCI 5942 study, **Can Data Selection and Preprocessing Improve
-Image–Text Retrieval?** It covers immutable COCO 2017 inputs, deterministic manifests, five
-15,000-image training selections (D1–D5), five preprocessing arms (P1–P5), a from-scratch
-retrieval model, and leakage checks. All methods are implemented and ready for the first round of
-training. Final definitions are in [`docs/study-methods.md`](docs/study-methods.md).
+Code, data pipeline and results for the CSCI 5942 (Fall 2026) study **Can Data Selection and
+Preprocessing Improve Image–Text Retrieval?** by Andrew Wernersbach and Bill Hsu.
 
-The assignment proposal remains the source for the study design. Machine-readable constants
-live in `configs/data.toml`, and the nine initial runs are enumerated in
-`configs/experiment_matrix.toml`.
+We train a small CLIP-style retrieval model from scratch on 15,000 COCO train2017 images per run
+and test it on all of val2017. We compare five ways to select the 15,000 images (D1–D5) and five
+ways to prepare them (P1–P5). The repository covers immutable COCO 2017 inputs, deterministic
+manifests, the selections, the preprocessing arms, the model, the Slurm jobs, the per-epoch
+metrics of every run, and the analysis. Final method definitions are in
+[`docs/study-methods.md`](docs/study-methods.md).
+
+The assignment proposal is the source for the study design. Machine-readable constants live in
+`configs/data.toml`, and the nine initial runs are enumerated in `configs/experiment_matrix.toml`.
+
+## Results
+
+Final-epoch text-to-image Recall@10 on val2017 (5,000 images, 25,000 captions). Random ranking
+would give 0.2%. D1×P1, D1×P3 and D3×P1 are means over model seeds; the other arms have one seed.
+
+| Selection | P1 standard RGB | P3 random resized crop |
+|---|---:|---:|
+| D1 random | 7.43% (3 seeds, 7.02–7.68) | 10.20% (3 seeds, 9.94–10.54) |
+| D2 category balanced | 7.66% | 10.55% |
+| D3 visual diversity | 6.17% (2 seeds) | 9.57% |
+| D4 caption-semantic diversity | 5.72% | 8.79% |
+| D5 quality-aware diversity | 7.18% | 9.28% |
+
+Preprocessing on D1: P2 letterbox 7.19%, P4 color and contrast normalization 7.28%, P5 RGB plus
+frozen CLIP features 41.14%.
+
+- **Random resized crop (P3) is the only pixel-only arm that helps: +37% over three seeds**, and
+  it helps every selection. P1 overfits: its validation recall barely moves after epoch 20 while
+  training loss keeps falling. P3's training loss stays higher and its validation recall keeps
+  rising to epoch 40.
+- **No selection beats random selection.** D2 is within the seed range of D1 (it keeps 93.7% of
+  D1's images). D3–D5 trail D1 under both P1 and P3, so the gap is not only overfitting.
+- **P5 relies on pretrained CLIP.** Replacing its CLIP vectors with zeros at evaluation drops
+  Recall@10 to 1.70%, and giving each image another image's vector drops it to 0.58%. It is not a
+  like-for-like comparison with the pixel-only arms.
+- **Caveats.** There is no separate test set (COCO test2017 has no public captions), so we report
+  the final epoch, never the best one. The follow-up runs were chosen after looking at val2017
+  and are labeled exploratory; their decision rules were written down before they finished. Most
+  arms have one seed.
+
+Full tables, decision rules and curves: [`docs/results-round1.md`](docs/results-round1.md) (11
+first-round runs) and [`docs/results-round2.md`](docs/results-round2.md) (7 follow-up runs), with
+figures in `docs/figures/`. Regenerate every table and figure from the committed metrics:
+
+```bash
+python3 scripts/analyze_runs.py --runs results/round1 results/round2
+```
+
+## Experiments
+
+| Round | Runs | What |
+|---|---:|---|
+| 1 | 11 | The nine planned runs (D1–D5 × P1, D1 × P2–P5) plus two extra D1×P1 seeds |
+| 2 | 7 | Exploratory: D1×P3 seeds 5943 and 5944, D2–D5 × P3, D3×P1 seed 5943 |
+| 3 | 4 | Exploratory: second seeds (5943) for D3–D5 × P3 and D4×P1, submitted 2026-11-28 |
+
+Every run: 15,000 images, 40 epochs, 640 × 640, batch 64, AdamW (learning rate 1e-4, weight
+decay 0.01), mixed precision, one A100 40 GB on CURC Alpine (about 2.5 h). Model seeds change only
+the weight initialization; captions, data order and P3 crops are keyed on seed 5942. Per-epoch
+metrics and configurations are in `results/round1/` and `results/round2/`; checkpoints are not in
+Git.
+
+## Model
+
+A CLIP-style dual encoder trained from scratch (130.6M parameters), in `src/vlm_train/model.py`:
+
+- **Image encoder:** ViT-B/16 sized. A 640 × 640 image becomes 1,600 patches of 16 × 16 pixels
+  plus a class token, through 12 Transformer layers (width 768, 12 heads).
+- **Text encoder:** 12 Transformer layers (width 512, 8 heads) over a word-level vocabulary of
+  10,186 words built from train2017 captions, up to 77 tokens, read out at the end-of-text token.
+- **Training:** both encoders project to a shared 512-dimensional space. The loss is CLIP's
+  symmetric contrastive loss with a learnable temperature. One of an image's five captions is
+  sampled per epoch.
+- **Evaluation:** after every epoch, Recall@1, @5 and @10 in both directions on all of val2017,
+  plus text-to-image recall on captions that name a color.
+- **P5 only:** the frozen OpenCLIP vector is projected and added to the class-token output before
+  the final LayerNorm.
 
 ## Quick start
 
@@ -82,7 +153,7 @@ the selection README.
 | Random resized crop (P3) | Ready: image-relative ratio ×0.8–1.25, area 50–100%, P1 evaluation | `src/vlm_train/data.py`, `docs/preprocessing-p3.md` |
 | Color and contrast normalization (P4) | Ready: per-image Shades-of-Gray white balance + brightness stretch, 2× caps, also at evaluation | `src/vlm_train/data.py`, `docs/preprocessing-p4.md` |
 | RGB + CLIP features (P5) | Ready: frozen OpenCLIP vector, late fusion before the final LayerNorm, zeroed/shuffled diagnostics | `src/vlm_train/model.py`, `docs/preprocessing-p5.md` |
-| VLM model, training loop, Recall@K | Ready; smoke-tested only | `artifacts/<run>/` |
+| VLM model, training loop, Recall@K | Used for all study runs | `artifacts/<run>/`, `results/` |
 
 ## Training
 
@@ -151,7 +222,19 @@ data/
 reports/data/                    # Machine-readable validation reports
 ```
 
-The four approved 15k selection manifests and metadata sidecars are tracked in Git for direct
+Other folders:
+
+| Folder | Contents |
+|---|---|
+| `src/vlm_data/`, `src/vlm_train/` | Data CLI and library; model, training loop and metrics |
+| `configs/` | Fixed parameters and the experiment matrix |
+| `scripts/` | Calibration, audit and analysis scripts, including `analyze_runs.py` |
+| `slurm/alpine/`, `slurm/delta/` | One Slurm job per run on CURC Alpine; Delta batch-size probe |
+| `results/round1/`, `results/round2/` | `metrics.jsonl` and `run_config.json` of every finished run |
+| `docs/` | Method decisions, audits, results and figures |
+| `tests/` | Synthetic, offline tests |
+
+The five approved 15k selection manifests (D1–D5) and metadata sidecars are tracked in Git for direct
 collaborator handoff. Images, canonical/intermediate data, embeddings, model artifacts, reports,
 and experimental selections remain ignored. Each manifest has a sibling
 `.meta.json` file containing source and output SHA-256 hashes, counts, method version, and seed.
@@ -173,7 +256,7 @@ and is verified before extraction.
   must be disclosed in the final analysis.
 - Raw files are never rewritten by preparation code.
 
-See `docs/data-foundation.md` for the schema, flow, open design decisions, and leakage policy.
+See `docs/data-foundation.md` for the schema, flow, design decisions, and leakage policy.
 The literature review and proposed starting values for those decisions are recorded in
 `docs/background-research.md`.
 
